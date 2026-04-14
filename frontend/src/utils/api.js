@@ -38,7 +38,8 @@ api.interceptors.response.use(
 
 // ─── Profile API ─────────────────────────────────────────────────────
 export const profileAPI = {
-  analyze: (profileData) => api.post("/profile/analyze", profileData),
+  analyze: (profileData) =>
+    api.post("/profile/analyze", profileData),
   get: (userId) => api.get(`/profile/${userId}`),
   update: (userId, data) => api.patch(`/profile/${userId}`, data),
 };

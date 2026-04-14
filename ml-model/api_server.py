@@ -31,7 +31,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5000"],
+    allow_origins=["http://localhost:3000", "http://localhost:5000", "http://localhost:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -69,13 +69,18 @@ class CareerGoalsInput(BaseModel):
 
 
 class PredictRequest(BaseModel):
-    skills: List[str] = Field(..., min_items=1)
-    interests: List[str] = Field(default=[])
-    education: EducationInput = EducationInput()
-    experience: ExperienceInput = ExperienceInput()
-    careerGoals: Optional[CareerGoalsInput] = None
+    skills: List[str]
+    interests: List[str] = []
+
+    education: Dict[str, Any] = {}
+    experience: Dict[str, Any] = {}
+
+    careerGoals: Optional[Dict[str, Any]] = None
+
     useQuantum: bool = True
-    topK: int = Field(default=5, ge=1, le=10)
+    topK: int = 5
+    class Config:
+        extra = "allow"
 
 
 class SkillGapRequest(BaseModel):
@@ -94,7 +99,7 @@ async def health():
     }
 
 
-@app.post("/predict")
+@app.post("/api/v1/profile/analyze")
 async def predict(request: PredictRequest) -> Dict[str, Any]:
     if career_model is None:
         raise HTTPException(status_code=503, detail="Models not loaded yet")
@@ -103,14 +108,17 @@ async def predict(request: PredictRequest) -> Dict[str, Any]:
 
     # Build profile dict for feature extractor
     profile = {
-        "skills": request.skills,
-        "interests": request.interests,
-        "education": {
-            "level": request.education.level,
-            "gpa": request.education.gpa,
-        },
-        "experience": {"years": request.experience.years},
-    }
+    "skills": request.skills,
+    "interests": request.interests,
+    "education": {
+        "level": request.education.get("level"),
+        "gpa": request.education.get("gpa"),
+    },
+    "experience": {
+        "years": request.experience.get("years", 0)
+    },
+
+}
 
     # Classical ML predictions
     logger.info(f"Running classical ML prediction for profile with {len(request.skills)} skills")

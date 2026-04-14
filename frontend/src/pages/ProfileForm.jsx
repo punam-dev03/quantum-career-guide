@@ -68,13 +68,58 @@ const ProfileForm = () => {
   const handleSubmit = async () => {
     setLoading(true);
     setError("");
+
     try {
-      const profileRes = await profileAPI.analyze(form);
-      const userId = profileRes.data.userId;
+      const payload = {
+        personalInfo: {
+          name: form.personalInfo.name,
+          email: form.personalInfo.email,
+        },
+
+        education: {
+          ...form.education,
+          gpa: Number(form.education.gpa),
+          graduationYear: Number(form.education.graduationYear),
+          institution: form.education.institution || undefined,
+        },
+
+        skills: {
+          technical: form.skills.technical || [],
+          tools: form.skills.tools || [],
+          languages: form.skills.languages || [],
+          soft: form.skills.soft || [],
+        },
+
+        interests: form.interests || [],
+
+        experience: {                     // ✅ FIXED
+          years: Number(form.experience?.years || 0),
+        },
+
+        careerGoals: form.careerGoals,
+      };
+      console.log("FINAL PAYLOAD:", payload);
+
+      const profileRes = await profileAPI.analyze(payload);
+      if (!profileRes?.data?.userId) {
+        setError("userId not received");
+        setLoading(false);
+        return;
+      }
+
+      const userId = profileRes?.data?.userId;
+
       const recRes = await recommendationAPI.generate(userId);
-      navigate(`/results/${recRes.data.analysisId}`, { state: { data: recRes.data } });
+
+      navigate(`/results/${recRes?.data?.analysisId}`, {
+        state: { data: recRes?.data }
+      });
+
     } catch (err) {
-      setError(err.message || "Analysis failed. Please try again.");
+      console.error("ERROR:", err.message);   // ✅ CHANGE
+
+      setError(err.message || "Analysis failed.");  // ✅ CHANGE
+
       setLoading(false);
     }
   };
@@ -109,13 +154,12 @@ const ProfileForm = () => {
             <React.Fragment key={s}>
               <div className="flex flex-col items-center gap-1.5">
                 <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all ${
-                    i < step
-                      ? "bg-quantum-500 border-quantum-500 text-white"
-                      : i === step
+                  className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all ${i < step
+                    ? "bg-quantum-500 border-quantum-500 text-white"
+                    : i === step
                       ? "bg-dark-700 border-quantum-500 text-quantum-400"
                       : "bg-dark-800 border-dark-600 text-white/20"
-                  }`}
+                    }`}
                 >
                   {i < step ? "✓" : stepIcons[i]}
                 </div>
@@ -257,11 +301,10 @@ const ProfileForm = () => {
                   <button
                     key={interest}
                     onClick={() => toggleInterest(interest)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border ${
-                      form.interests.includes(interest)
-                        ? "bg-quantum-500/20 border-quantum-500/50 text-quantum-300"
-                        : "bg-dark-700 border-white/5 text-white/40 hover:border-white/20 hover:text-white/60"
-                    }`}
+                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all border ${form.interests.includes(interest)
+                      ? "bg-quantum-500/20 border-quantum-500/50 text-quantum-300"
+                      : "bg-dark-700 border-white/5 text-white/40 hover:border-white/20 hover:text-white/60"
+                      }`}
                   >
                     {form.interests.includes(interest) && "✓ "}
                     {interest}
@@ -284,11 +327,10 @@ const ProfileForm = () => {
                   {["remote", "hybrid", "onsite", "flexible"].map((pref) => (
                     <button key={pref}
                       onClick={() => setForm((f) => ({ ...f, careerGoals: { ...f.careerGoals, workPreference: pref } }))}
-                      className={`py-3 rounded-lg text-sm capitalize border transition-all ${
-                        form.careerGoals.workPreference === pref
-                          ? "bg-quantum-500/20 border-quantum-500/50 text-quantum-300"
-                          : "bg-dark-700 border-white/5 text-white/40 hover:border-white/20"
-                      }`}
+                      className={`py-3 rounded-lg text-sm capitalize border transition-all ${form.careerGoals.workPreference === pref
+                        ? "bg-quantum-500/20 border-quantum-500/50 text-quantum-300"
+                        : "bg-dark-700 border-white/5 text-white/40 hover:border-white/20"
+                        }`}
                     >
                       {pref}
                     </button>

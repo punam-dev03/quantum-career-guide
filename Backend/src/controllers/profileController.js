@@ -3,6 +3,8 @@ import Joi from "joi";
 import UserProfile from "../models/UserProfile.js";
 import logger from "../config/logger.js";
 
+import axios from "axios"; // ✅ ADD THIS
+
 // ─── Validation Schema ────────────────────────────────────────────────────────
 const profileSchema = Joi.object({
   personalInfo: Joi.object({
@@ -40,9 +42,11 @@ const profileSchema = Joi.object({
 
 // ─── Controller Methods ───────────────────────────────────────────────────────
 
+
 export const analyzeProfile = async (req, res, next) => {
   try {
     const { error, value } = profileSchema.validate(req.body, { abortEarly: false });
+
     if (error) {
       return res.status(400).json({
         success: false,
@@ -51,6 +55,27 @@ export const analyzeProfile = async (req, res, next) => {
       });
     }
 
+    // ✅ CALL PYTHON ML API
+    const mlResponse = await axios.post(
+      "http://localhost:8000/api/v1/profile/analyze",
+      {
+        skills: value.skills.technical,
+        interests: value.interests,
+        education: {
+          level: value.education.level,
+          gpa: value.education.gpa || 0,
+        },
+        experience: {
+          years: value.experience?.years || 0,
+        },
+        useQuantum: true,
+        topK: 5,
+      }
+    );
+
+    const mlResult = mlResponse.data;
+
+    // ✅ CHECK EXISTING USER
     let userProfile = await UserProfile.findOne({
       "personalInfo.email": value.personalInfo.email,
     });
@@ -58,25 +83,35 @@ export const analyzeProfile = async (req, res, next) => {
     const userId = userProfile?.userId || uuidv4();
 
     if (userProfile) {
-      Object.assign(userProfile, { ...value, userId });
+      Object.assign(userProfile, {
+        ...value,
+        userId,
+        predictions: mlResult.predictions,
+        quantumData: mlResult.quantumCircuitData,
+      });
       await userProfile.save();
-      logger.info(`Updated profile for user: ${userId}`);
     } else {
-      userProfile = await UserProfile.create({ ...value, userId });
-      logger.info(`Created new profile for user: ${userId}`);
+      userProfile = await UserProfile.create({
+        ...value,
+        userId,
+        predictions: mlResult.predictions,
+        quantumData: mlResult.quantumCircuitData,
+      });
     }
 
+    // ✅ RETURN FULL DATA
     res.status(200).json({
       success: true,
-      message: "Profile analyzed successfully",
       data: {
         userId,
         profileId: userProfile._id,
-        totalSkills: userProfile.totalSkills,
-        profileCompleteness: calculateCompleteness(userProfile),
+        predictions: mlResult.predictions,
+        quantumData: mlResult.quantumCircuitData,
       },
     });
+
   } catch (err) {
+    console.error("ERROR:", err.response?.data || err.message);
     next(err);
   }
 };

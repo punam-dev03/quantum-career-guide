@@ -1,19 +1,19 @@
 import axios from "axios";
 import logger from "../config/logger.js";
 
-const ML_SERVICE_URL = process.env.ML_SERVICE_URL || "http://localhost:8000";
+const ML_SERVICE_URL = process.env.ML_SERVICE_URL || "http://localhost:8000/api/v1";
 
 export const getPredictions = async (profileData) => {
   try {
     const response = await axios.post(
-      `${ML_SERVICE_URL}/predict`,
+      `${ML_SERVICE_URL}/profile/analyze`,
       profileData,
       {
         timeout: 30000,
         headers: { "Content-Type": "application/json" },
       }
     );
-    return response.data;
+    return response.data.data || response.data;
   } catch (error) {
     logger.error(`ML Service error: ${error.message}`);
 
@@ -69,7 +69,7 @@ export const getSkillGapAnalysis = async (userSkills, targetCareer) => {
     );
     return response.data;
   } catch (error) {
-    logger.error(`Skill gap error: ${error.message}`);
+    // ❌ remove error spam
     return { requiredSkills: [], skillGaps: [] };
   }
 };
