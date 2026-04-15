@@ -1,4 +1,4 @@
-# Quantum AI - Powered Career Recommendation System ⚛️
+# Quantum AI Powered Career Recommendation System ⚛️
 
 This project suggests best career based on user skills using **ML + Quantum**.
 
